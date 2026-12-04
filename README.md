@@ -111,7 +111,7 @@ Required:
 
 Fetched automatically via CPM at configure time (no manual install required):
 
-- [NVIDIA/cccl](https://github.com/NVIDIA/cccl) — pinned to commit `cba1df5786a2ffabc85887a9bfb1b7febee6232d` as synthetic version `3.5.2` while this library develops against unreleased cudax HLL APIs. This should move to a real CCCL release once the required APIs are tagged.
+- [NVIDIA/cccl](https://github.com/NVIDIA/cccl) — pinned to commit `084c5e6673faff38b8d2785982c01be055025b29` on the CCCL `3.6.0` release branch. This should move to the CCCL `3.6.0` release once it is tagged.
 - [apache/datasketches-cpp](https://github.com/apache/datasketches-cpp) `5.2.0` (fall-back if `find_package(DataSketches 5.0.0 CONFIG)` does not locate a system install)
 - [Catch2](https://github.com/catchorg/Catch2) `3.5.3` (test-only)
 - [NVIDIA/nvbench](https://github.com/NVIDIA/nvbench) (benchmark-only, fetched when `BUILD_BENCHMARKS=ON`)
@@ -178,7 +178,7 @@ additional dependency setup.
   to zero.
 - **No LIST / SET deserialization.** The wire format's small-cardinality modes are rejected at parse. Sketches must already be in HLL mode.
 - **Round-trip diverges on `FLAGS` (oooFlag) and `hipAccum`.** GPU output always sets `oooFlag=1` (pins CPU side to the Composite estimator) and `hipAccum=0` (no HIP tracking on parallel atomic update). All other bytes round-trip exactly.
-- **CCCL uses a synthetic development version.** Until upstream tags a CCCL release containing the required cudax HLL policy and explicit stream / memory-resource APIs, `cmake/thirdparty/get_cccl.cmake` uses `CPMFindPackage` with synthetic version `3.5.2` and a pinned CCCL main commit. This prevents automatically accepting older CCCL installs from disk while keeping an explicit `CPM_CCCL_SOURCE` override available for development.
+- **CCCL is pinned to an untagged commit.** Until upstream tags CCCL `3.6.0`, `cmake/thirdparty/get_cccl.cmake` uses `CPMFindPackage` with version `3.6.0` and a pinned CCCL release-branch commit. An installed CCCL that reports version `3.6.0` is used instead and must provide cudax; an explicit `CPM_CCCL_SOURCE` override stays available for development.
 - **GPU runtime validation.** CI compiles the test binaries across the supported
   build matrix and runs them on a GPU using the latest configuration. Run
   `ctest --test-dir build --output-on-failure` on a host with a supported GPU

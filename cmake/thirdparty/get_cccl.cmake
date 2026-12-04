@@ -15,14 +15,12 @@
 # specific language governing permissions and limitations
 # under the License.
 
-# NVIDIA/cccl provides CCCL (which includes cudax). This project currently needs
-# unreleased cudax HyperLogLog APIs. Pin a known-good CCCL main commit and assign
-# it a synthetic version newer than the latest real CCCL release, so
-# CPMFindPackage will not silently accept an older CCCL install from disk.
+# NVIDIA/cccl provides CCCL (which includes cudax). CCCL 3.6.0 is not tagged
+# yet, so pin a commit of its release branch. An installed CCCL that reports
+# version 3.6.0 is used instead of the pinned commit and must provide cudax.
 #
-# TODO(find_package): once NVIDIA/cccl ships a tagged release containing the
-# required cudax HyperLogLog policy and explicit stream / memory-resource APIs,
-# replace the synthetic version and commit pin with that release version, e.g.:
+# TODO(find_package): once NVIDIA/cccl tags CCCL 3.6.0, replace the commit pin
+# with that release version, e.g.:
 #
 #   find_package(CCCL X.Y.Z CONFIG QUIET COMPONENTS cudax)
 #   if(CCCL_FOUND)
@@ -40,18 +38,18 @@ if(NOT COMMAND CPMFindPackage)
 endif()
 
 function(find_and_configure_cccl)
-  set(_cccl_version 3.5.2)
-  set(_cccl_tag cba1df5786a2ffabc85887a9bfb1b7febee6232d)
+  set(_cccl_version 3.6.0)
+  set(_cccl_tag 084c5e6673faff38b8d2785982c01be055025b29)
   message(WARNING
-    "datasketches_cuda: using CCCL@${_cccl_tag} as synthetic version ${_cccl_version} "
-    "(TODO switch to a released CCCL version once required cudax HLL APIs are tagged)")
+    "datasketches_cuda: using untagged CCCL@${_cccl_tag} as version ${_cccl_version} "
+    "(TODO switch to the CCCL ${_cccl_version} release once it is tagged)")
   CPMFindPackage(
     NAME CCCL
     VERSION ${_cccl_version}
     GITHUB_REPOSITORY NVIDIA/cccl
     GIT_TAG ${_cccl_tag}
     GIT_SHALLOW FALSE
-    FIND_PACKAGE_ARGUMENTS EXACT CONFIG COMPONENTS cudax
+    FIND_PACKAGE_ARGUMENTS "EXACT CONFIG COMPONENTS cudax"
     OPTIONS
       "CCCL_ENABLE_TESTING OFF"
       "CCCL_ENABLE_EXAMPLES OFF"

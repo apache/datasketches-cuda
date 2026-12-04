@@ -36,6 +36,7 @@
 //
 // Unsupported types (strings, spans) produce a compile error via static_assert.
 
+#include <cuda/functional>
 #include <cuda/std/cmath>
 #include <cuda/std/cstdint>
 #include <cuda/std/type_traits>
@@ -44,15 +45,12 @@
 
 #include <cuda/std/__bit/bit_cast.h>
 
-#include <cuda/experimental/__cuco/hash_functions.cuh>
-
 namespace datasketches::cuda::detail {
 
 // Inner hasher: MurmurHash3_x64_128 operating on uint64_t (the canonical
 // 8-byte representation after normalization).
 using _murmur_u64 =
-  ::cuda::experimental::cuco::hash<::cuda::std::uint64_t,
-                                   ::cuda::experimental::cuco::hash_algorithm::murmurhash3_x64_128>;
+  ::cuda::hash<::cuda::std::uint64_t, ::cuda::hash_algorithm::murmurhash3_x64_128>;
 
 //! @brief Default datasketches hash seed. Single source of truth for the
 //! seed across this project; mirrors datasketches-cpp `DEFAULT_SEED`

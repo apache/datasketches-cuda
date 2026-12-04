@@ -27,8 +27,6 @@
 
 #include <cuda/std/__bit/countl.h>
 
-#include <cuda/experimental/__cuco/hash_functions.cuh>
-
 #include <datasketches/cuda/detail/common/normalizing_hasher.cuh>
 #include <datasketches/cuda/detail/hll/composite_finalizer.cuh>
 
@@ -40,8 +38,8 @@ namespace datasketches::cuda::detail::hll {
 //! Hash: MurmurHash3_x64_128 with seed 9001 (datasketches-cpp `DEFAULT_SEED`,
 //! `common_defs.hpp:34`). The 128-bit hash is split into h1/h2 matching
 //! `datasketches::HllUtil::coupon` (`HllUtil.hpp:141-146`). The low 64 bits of
-//! the cudax `__uint128_t` correspond to datasketches `hashState.h1` and the
-//! high 64 to `h2`, given the cudax internal layout
+//! the `cuda::hash` `__uint128_t` correspond to datasketches `hashState.h1` and
+//! the high 64 to `h2`, given the `cuda::hash` internal layout
 //! `bit_cast<__uint128_t>(uint64_t[2]{h0, h1})`.
 //!
 //! Bit-slicing:
