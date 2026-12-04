@@ -75,12 +75,12 @@ struct theta_hash<byte_range> {
   }
 };
 
-// Whether an update counts a key as seen. An ignored key leaves an empty
-// sketch empty.
-struct counts_as_seen {
-  [[nodiscard]] __host__ __device__ ::cuda::std::uint64_t operator()(byte_range key) const noexcept
+// Device predicate indicating whether a byte-range key is filled, that is, not
+// empty. An update ignores a key that is not filled.
+struct key_is_filled {
+  [[nodiscard]] __host__ __device__ bool operator()(byte_range key) const noexcept
   {
-    return key.empty() ? 0 : 1;
+    return !key.empty();
   }
 };
 

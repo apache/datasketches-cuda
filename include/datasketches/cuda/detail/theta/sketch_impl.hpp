@@ -204,23 +204,23 @@ struct sketch_impl {
     return {std::move(output), read_count(stream, selected)};
   }
 
-  // Whether a chunk without survivors has a key that counts as seen. Every
-  // primitive key does; an empty byte range does not.
+  // Whether a chunk has a filled key. Every primitive key is filled; an empty
+  // byte range is not.
   template <class RandomAccessIt>
-  [[nodiscard]] bool has_counted_key(::cuda::stream_ref stream,
-                                     RandomAccessIt first,
-                                     std::size_t count) const
+  [[nodiscard]] bool has_filled_key(::cuda::stream_ref stream,
+                                    RandomAccessIt first,
+                                    std::size_t count) const
   {
     if constexpr (::cuda::std::is_same_v<Key, byte_range>) {
-      auto counted = make_count_buffer(stream);
+      auto filled = make_count_buffer(stream);
       DATASKETCHES_CUDA_TRY(cub::DeviceReduce::TransformReduce(first,
-                                                               counted.data(),
+                                                               filled.data(),
                                                                static_cast<std::int64_t>(count),
-                                                               ::cuda::std::plus<>{},
-                                                               counts_as_seen{},
+                                                               ::cuda::std::plus<count_type>{},
+                                                               key_is_filled{},
                                                                count_type{0},
                                                                env(stream)));
-      return read_count(stream, counted) != 0;
+      return read_count(stream, filled) != 0;
     } else {
       return true;
     }
@@ -350,9 +350,9 @@ struct sketch_impl {
         outcome = update_chunk(stream, first + offset, chunk);
       }
       // Commit the empty flag only after a chunk succeeds. A chunk whose keys
-      // are all rejected still counts as seen unless all of them are ignored,
-      // but a failed first allocation must leave an empty sketch unchanged.
-      if (is_empty_ && (outcome != 0 || has_counted_key(stream, first + offset, chunk))) {
+      // are all rejected still counts as seen if it has a filled key, but a
+      // failed first allocation must leave an empty sketch unchanged.
+      if (is_empty_ && (outcome != 0 || has_filled_key(stream, first + offset, chunk))) {
         is_empty_ = false;
       }
       duplicate_factor = static_cast<double>(outcome) / static_cast<double>(chunk) / rate;
