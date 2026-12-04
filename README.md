@@ -169,8 +169,9 @@ additional dependency setup.
 ## Known Issues
 
 - **HLL_8 only.** `HLL_4` and `HLL_6` packing are not yet implemented; constructing with those throws `std::invalid_argument`. `AuxHashMap` (the HLL_4 exception table) is also pending.
-- **Initial Theta surface.** Theta currently accepts primitive numeric keys and
-  ordered, uncompressed compact-v3 images. Strings and byte spans, unordered or
+- **Initial Theta surface.** Theta currently accepts primitive numeric keys,
+  byte-range keys (`cuda::std::span<const cuda::std::byte>`, for strings and
+  raw bytes), and ordered, uncompressed compact-v3 images. Unordered or
   update-sketch images, compressed v4, and legacy wire versions are pending.
   Imported images must fit the destination's `2^lg_k` entries: trim a CPU update
   sketch before compacting it, or use a larger destination `lg_k`. Sampling

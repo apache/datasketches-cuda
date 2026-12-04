@@ -19,6 +19,8 @@
 
 #include "cpu_reference.hpp"
 
+#include <string>
+
 #include <theta_a_not_b.hpp>
 #include <theta_intersection.hpp>
 #include <theta_sketch.hpp>
@@ -34,7 +36,7 @@ auto cpu_compact(const std::vector<T>& values,
 {
   auto sketch =
     ::datasketches::update_theta_sketch::builder().set_lg_k(lg_k).set_seed(seed).set_p(p).build();
-  for (const auto value : values)
+  for (const auto& value : values)
     sketch.update(value);
   sketch.trim();
   return sketch.compact(true);
@@ -87,6 +89,7 @@ INSTANTIATE_CPU_IMAGE(std::uint8_t)
 INSTANTIATE_CPU_IMAGE(std::int8_t)
 INSTANTIATE_CPU_IMAGE(double)
 INSTANTIATE_CPU_IMAGE(float)
+INSTANTIATE_CPU_IMAGE(std::string)
 #undef INSTANTIATE_CPU_IMAGE
 
 }  // namespace theta_test
