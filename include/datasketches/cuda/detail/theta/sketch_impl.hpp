@@ -211,7 +211,7 @@ struct sketch_impl {
                                     RandomAccessIt first,
                                     std::size_t count) const
   {
-    if constexpr (::cuda::std::is_same_v<Key, byte_range>) {
+    if constexpr (::cuda::std::is_same_v<Key, ::cuda::std::span<const ::cuda::std::byte>>) {
       auto filled = make_count_buffer(stream);
       DATASKETCHES_CUDA_TRY(cub::DeviceReduce::TransformReduce(first,
                                                                filled.data(),

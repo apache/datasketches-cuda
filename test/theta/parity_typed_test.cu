@@ -63,14 +63,12 @@ std::vector<T> random_integrals(std::size_t count, std::uint64_t seed)
   return values;
 }
 
-using byte_range = ::cuda::std::span<const ::cuda::std::byte>;
-
 // One key per row of a strings-style layout: row i is chars[offsets[i], offsets[i + 1]).
 struct row_bytes {
   const ::cuda::std::byte* chars;
   const std::int64_t* offsets;
 
-  __host__ __device__ byte_range operator()(std::size_t row) const
+  __host__ __device__ ::cuda::std::span<const ::cuda::std::byte> operator()(std::size_t row) const
   {
     return {chars + offsets[row], static_cast<std::size_t>(offsets[row + 1] - offsets[row])};
   }
@@ -106,7 +104,8 @@ void compare_bytes(const std::vector<std::vector<std::string>>& batches, float p
   constexpr std::uint8_t lg_k = 12;
   ::cuda::stream stream{::cuda::devices[0]};
   auto mr = ::cuda::device_default_memory_pool(::cuda::devices[0]);
-  datasketches::cuda::theta_sketch<byte_range> gpu(stream, mr, lg_k, 9001, p);
+  datasketches::cuda::theta_sketch<::cuda::std::span<const ::cuda::std::byte>> gpu(
+    stream, mr, lg_k, 9001, p);
   std::vector<std::string> all;
   for (const auto& batch : batches) {
     const device_strings device(batch);
