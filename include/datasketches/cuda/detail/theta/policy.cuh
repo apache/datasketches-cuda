@@ -19,9 +19,11 @@
 
 #pragma once
 
+#include <cuda/functional>
 #include <cuda/std/algorithm>
 #include <cuda/std/cstddef>
 #include <cuda/std/cstdint>
+#include <cuda/std/span>
 
 #include <cuda_runtime.h>
 
@@ -49,6 +51,35 @@ struct theta_hash {
     // DataSketches Theta uses the low MurmurHash3 word and an unsigned shift
     // by one, reserving zero as an empty-table sentinel.
     return static_cast<::cuda::std::uint64_t>(hasher(key)) >> 1;
+  }
+};
+
+// datasketches-cpp hashes a string or a raw byte range as the bytes it holds
+// and ignores an empty string. A zero hash is never retained.
+template <>
+struct theta_hash<::cuda::std::span<const ::cuda::std::byte>> {
+  ::cuda::hash<const ::cuda::std::byte, ::cuda::hash_algorithm::murmurhash3_x64_128> hasher;
+
+  __host__ __device__ explicit constexpr theta_hash(::cuda::std::uint64_t seed) noexcept
+    : hasher(seed)
+  {
+  }
+
+  [[nodiscard]] __host__ __device__ ::cuda::std::uint64_t operator()(
+    ::cuda::std::span<const ::cuda::std::byte> key) const noexcept
+  {
+    return key.empty() ? ::cuda::std::uint64_t{0}
+                       : static_cast<::cuda::std::uint64_t>(hasher(key)) >> 1;
+  }
+};
+
+// Device predicate indicating whether a byte-range key is filled, that is, not
+// empty. An update ignores a key that is not filled.
+struct key_is_filled {
+  [[nodiscard]] __host__ __device__ bool operator()(
+    ::cuda::std::span<const ::cuda::std::byte> key) const noexcept
+  {
+    return !key.empty();
   }
 };
 

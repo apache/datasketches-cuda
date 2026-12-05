@@ -26,6 +26,7 @@
 #include <cuda/std/bit>
 #include <cuda/std/functional>
 #include <cuda/std/span>
+#include <cuda/std/type_traits>
 #include <cuda/stream>
 #include <stdexcept>
 #include <utility>
@@ -35,6 +36,7 @@
 
 #include <cub/device/device_merge.cuh>
 #include <cub/device/device_radix_sort.cuh>
+#include <cub/device/device_reduce.cuh>
 #include <cub/device/device_select.cuh>
 
 #include <cuda/experimental/container.cuh>
@@ -202,6 +204,28 @@ struct sketch_impl {
     return {std::move(output), read_count(stream, selected)};
   }
 
+  // Whether a chunk has a filled key. Every primitive key is filled; an empty
+  // byte range is not.
+  template <class RandomAccessIt>
+  [[nodiscard]] bool has_filled_key(::cuda::stream_ref stream,
+                                    RandomAccessIt first,
+                                    std::size_t count) const
+  {
+    if constexpr (::cuda::std::is_same_v<Key, ::cuda::std::span<const ::cuda::std::byte>>) {
+      auto filled = make_count_buffer(stream);
+      DATASKETCHES_CUDA_TRY(cub::DeviceReduce::TransformReduce(first,
+                                                               filled.data(),
+                                                               static_cast<std::int64_t>(count),
+                                                               ::cuda::std::plus<count_type>{},
+                                                               key_is_filled{},
+                                                               count_type{0},
+                                                               env(stream)));
+      return read_count(stream, filled) != 0;
+    } else {
+      return true;
+    }
+  }
+
   //! @brief Merge sorted, individually unique ranges; only cross-range duplicates remain.
   [[nodiscard]] buffer_result merge_unique(::cuda::stream_ref stream,
                                            const hash_result_type* first,
@@ -326,9 +350,11 @@ struct sketch_impl {
         outcome = update_chunk(stream, first + offset, chunk);
       }
       // Commit the empty flag only after a chunk succeeds. A chunk whose keys
-      // are all rejected still counts as seen, but a failed first allocation
-      // must leave an empty sketch unchanged.
-      is_empty_        = false;
+      // are all rejected still counts as seen if it has a filled key, but a
+      // failed first allocation must leave an empty sketch unchanged.
+      if (is_empty_ && (outcome != 0 || has_filled_key(stream, first + offset, chunk))) {
+        is_empty_ = false;
+      }
       duplicate_factor = static_cast<double>(outcome) / static_cast<double>(chunk) / rate;
       offset += chunk;
       previous = chunk;
