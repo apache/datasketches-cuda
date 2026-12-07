@@ -43,8 +43,14 @@ namespace datasketches::cuda {
 //! split so theta tightens partway through and scratch memory stays bounded.
 //! Set operations work directly on the ordered device-resident hashes.
 //!
-//! Supports primitive device keys, ordered uncompressed compact-v3
-//! serialization, custom seeds, and p-sampling.
+//! Supports primitive and byte-range device keys, ordered uncompressed
+//! compact-v3 serialization, custom seeds, and p-sampling.
+//!
+//! **Byte-range keys.** With `Key = cuda::std::span<const cuda::std::byte>`
+//! each key is one contiguous range of device-accessible bytes, such as a
+//! string. The bytes are hashed as they are, like the string and raw-byte
+//! updates of datasketches-cpp, and an empty range is ignored, like an empty
+//! string there. The bytes must stay valid until `update` returns.
 //!
 //! Every device operation takes an explicit `cuda::stream_ref` and completes
 //! before returning, because the retained count sizes the next allocation.
@@ -56,7 +62,8 @@ namespace datasketches::cuda {
 //! or deserialization alive until the sketch is destroyed. Retained buffers are
 //! rebound to that stream for stream-ordered deallocation.
 //!
-//! @tparam Key Primitive input key type.
+//! @tparam Key Primitive input key type, or
+//!   `cuda::std::span<const cuda::std::byte>` for byte-range keys.
 //! @tparam MR Device-accessible memory resource type. Defaults to
 //!   `::cuda::device_memory_pool_ref`.
 template <class Key, class MR = ::cuda::device_memory_pool_ref>
