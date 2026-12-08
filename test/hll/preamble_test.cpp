@@ -46,7 +46,6 @@ TEST_CASE("preamble round-trip", "[preamble]")
   f.is_empty            = false;
   f.is_compact          = true;
   f.ooo_flag            = true;
-  f.full_size_flag      = true;
   f.cur_min             = 0;
   f.num_at_cur_min      = 1234;
   f.kxq0                = 4096.5;
@@ -65,13 +64,19 @@ TEST_CASE("preamble round-trip", "[preamble]")
   REQUIRE(parsed.is_empty == f.is_empty);
   REQUIRE(parsed.is_compact == f.is_compact);
   REQUIRE(parsed.ooo_flag == f.ooo_flag);
-  REQUIRE(parsed.full_size_flag == f.full_size_flag);
   REQUIRE(parsed.cur_min == f.cur_min);
   REQUIRE(parsed.num_at_cur_min == f.num_at_cur_min);
   REQUIRE(parsed.kxq0 == f.kxq0);
   REQUIRE(parsed.kxq1 == f.kxq1);
   REQUIRE(parsed.hip_accum == f.hip_accum);
   REQUIRE(parsed.aux_count == f.aux_count);
+
+  // Flag bit 0x20 is reserved: ignored on read and never written.
+  auto legacy = bytes;
+  legacy[::datasketches::hll_constants::FLAGS_BYTE] |= 0x20;
+  auto reparsed = datasketches::cuda::detail::hll::parse_preamble(
+    ::cuda::std::span<const std::uint8_t, PREAMBLE_BYTES>{legacy.data(), PREAMBLE_BYTES});
+  REQUIRE(datasketches::cuda::detail::hll::assemble_preamble(reparsed) == bytes);
 }
 
 TEST_CASE("preamble byte-compatible with datasketches::hll_sketch", "[preamble]")

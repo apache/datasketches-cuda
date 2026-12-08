@@ -22,7 +22,7 @@
 #
 # Minimum version: 5.0.0. The required HLL types and helpers have been in the
 # public surface since at least v3.x; 5.0.0 is a conservative floor aligned
-# with the pinned CPM fallback release, 5.2.0.
+# with the pinned CPM fallback release, 5.3.0.
 #
 # Developer override: -DCPM_datasketches_SOURCE=/path/to/local/checkout (CPM-native).
 # Note: if find_package succeeds, the CPM_datasketches_SOURCE override is ignored
@@ -48,11 +48,11 @@ function(find_and_configure_datasketches_cpp)
 
   message(STATUS
     "datasketches_cuda: DataSketches >= 5.0.0 not found via find_package "
-    "- fetching 5.2.0 via CPM")
+    "- fetching 5.3.0 via CPM")
   CPMAddPackage(
     NAME datasketches
     GITHUB_REPOSITORY apache/datasketches-cpp
-    GIT_TAG 5.2.0
+    GIT_TAG 5.3.0
     OPTIONS
       "BUILD_TESTS OFF"
   )
