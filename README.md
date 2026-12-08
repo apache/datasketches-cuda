@@ -39,10 +39,11 @@ If you are interested in making contributions to this site, please see our [Comm
 ## Scope
 
 This is a header-only INTERFACE library. It implements HyperLogLog with the
-`HLL_8` target type and an initial GPU Theta sketch with union, intersection,
-and A-not-B. HLL images and ordered, uncompressed compact Theta v3 images are
-compatible with `datasketches-cpp`. Other sketch families and variants remain
-on the roadmap (see [Known Issues](#known-issues)).
+`HLL_8` target type, an initial GPU Theta sketch with union, intersection,
+and A-not-B, and a KLL quantile sketch. HLL images, ordered, uncompressed
+compact Theta v3 images, and compact KLL images are compatible with
+`datasketches-cpp`. Other sketch families and variants remain on the roadmap
+(see [Known Issues](#known-issues)).
 
 HLL example:
 
@@ -97,6 +98,27 @@ the survivors of one pass fit a budget of `max(2^22, 16*k)` hashes, bounding
 scratch memory independently of the batch size. Batch and set operations
 synchronize because result counts size later allocations, so prefer fewer,
 larger updates over many small ones.
+
+KLL example:
+
+```cpp
+#include <datasketches/cuda/kll.hpp>
+
+datasketches::cuda::kll_sketch<double> sketch(stream, mr, /*k=*/200);
+sketch.update(stream, dev_items.begin(), dev_items.end());
+
+auto bytes = sketch.serialize_compact(stream);
+auto cpu   = datasketches::kll_sketch<double>::deserialize(bytes.data(), bytes.size());
+double median = cpu.get_quantile(0.5);
+```
+
+`kll_sketch` sorts each update chunk on the device with CUB radix sort and
+keeps the items that KLL compactions of the whole chunk leave, at most a few
+times `k`. They are merged into a `datasketches::kll_sketch` on the host, which
+also does merge and serialization. Updates are split into chunks of `2^24`
+items, bounding scratch memory independently of the batch size. Compaction
+draws random bits, so the bytes of two sketches of the same items differ once
+the sketch has compacted, as with two `datasketches-cpp` sketches.
 
 ## Build & Runtime Dependencies
 
@@ -177,6 +199,9 @@ additional dependency setup.
   sketch before compacting it, or use a larger destination `lg_k`. Sampling
   probabilities below `2^-63` are rejected because their hash threshold rounds
   to zero.
+- **Initial KLL surface.** KLL takes `float`, `double`, and `std::int64_t`
+  items. Rank and quantile queries are not on the GPU sketch; read them from
+  the image with `datasketches-cpp`.
 - **No LIST / SET deserialization.** The wire format's small-cardinality modes are rejected at parse. Sketches must already be in HLL mode.
 - **Round-trip diverges on `FLAGS` (oooFlag) and `hipAccum`.** GPU output always sets `oooFlag=1` (pins CPU side to the Composite estimator) and `hipAccum=0` (no HIP tracking on parallel atomic update). All other bytes round-trip exactly.
 - **CCCL is pinned to an untagged commit.** Until upstream tags CCCL `3.6.0`, `cmake/thirdparty/get_cccl.cmake` uses `CPMFindPackage` with version `3.6.0` and a pinned CCCL release-branch commit. An installed CCCL that reports version `3.6.0` is used instead and must provide cudax; an explicit `CPM_CCCL_SOURCE` override stays available for development.
