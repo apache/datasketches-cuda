@@ -112,7 +112,7 @@ Required:
 Fetched automatically via CPM at configure time (no manual install required):
 
 - [NVIDIA/cccl](https://github.com/NVIDIA/cccl) — pinned to commit `084c5e6673faff38b8d2785982c01be055025b29` on the CCCL `3.6.0` release branch. This should move to the CCCL `3.6.0` release once it is tagged.
-- [apache/datasketches-cpp](https://github.com/apache/datasketches-cpp) `5.2.0` (fall-back if `find_package(DataSketches 5.0.0 CONFIG)` does not locate a system install)
+- [apache/datasketches-cpp](https://github.com/apache/datasketches-cpp) `5.3.0` (fall-back if `find_package(DataSketches 5.0.0 CONFIG)` does not locate a system install)
 - [Catch2](https://github.com/catchorg/Catch2) `3.5.3` (test-only)
 - [NVIDIA/nvbench](https://github.com/NVIDIA/nvbench) (benchmark-only, fetched when `BUILD_BENCHMARKS=ON`)
 

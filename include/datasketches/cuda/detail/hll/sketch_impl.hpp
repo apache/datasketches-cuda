@@ -140,7 +140,6 @@ struct sketch_impl {
     f.is_empty            = (snap.reduction.num_at_cur_min == configK);
     f.is_compact          = compact;
     f.ooo_flag            = true;  // GPU forces OOO; pins CPU side to Composite.
-    f.full_size_flag      = true;  // We always create the sketch in HLL mode.
     f.cur_min             = 0;     // HLL_8 invariant.
     f.num_at_cur_min      = snap.reduction.num_at_cur_min;
     f.kxq0                = snap.reduction.kxq0;

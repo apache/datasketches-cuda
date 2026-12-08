@@ -35,11 +35,12 @@ namespace datasketches::cuda::detail::theta {
 inline constexpr ::cuda::std::uint8_t uncompressed_serial_version = 3;
 inline constexpr ::cuda::std::uint8_t sketch_type                 = 3;
 
-inline constexpr ::cuda::std::uint8_t flag_big_endian = 1U << 0;
-inline constexpr ::cuda::std::uint8_t flag_read_only  = 1U << 1;
-inline constexpr ::cuda::std::uint8_t flag_empty      = 1U << 2;
-inline constexpr ::cuda::std::uint8_t flag_compact    = 1U << 3;
-inline constexpr ::cuda::std::uint8_t flag_ordered    = 1U << 4;
+inline constexpr ::cuda::std::uint8_t flag_big_endian  = 1U << 0;
+inline constexpr ::cuda::std::uint8_t flag_read_only   = 1U << 1;
+inline constexpr ::cuda::std::uint8_t flag_empty       = 1U << 2;
+inline constexpr ::cuda::std::uint8_t flag_compact     = 1U << 3;
+inline constexpr ::cuda::std::uint8_t flag_ordered     = 1U << 4;
+inline constexpr ::cuda::std::uint8_t flag_single_item = 1U << 5;
 
 struct compact_image {
   bool empty;
@@ -67,9 +68,9 @@ inline std::vector<::cuda::std::uint8_t> serialize_compact_v3(
   ::cuda::std::uint64_t theta,
   const std::vector<::cuda::std::uint64_t>& entries)
 {
-  const bool estimation = !empty && theta < max_theta;
-  const ::cuda::std::uint8_t preamble_longs =
-    estimation ? 3 : (empty || entries.size() == 1 ? 1 : 2);
+  const bool estimation                     = !empty && theta < max_theta;
+  const bool single_item                    = !estimation && entries.size() == 1;
+  const ::cuda::std::uint8_t preamble_longs = estimation ? 3 : (empty || single_item ? 1 : 2);
   const ::cuda::std::size_t preamble_bytes =
     ::cuda::std::size_t{preamble_longs} * sizeof(::cuda::std::uint64_t);
 
@@ -78,8 +79,10 @@ inline std::vector<::cuda::std::uint8_t> serialize_compact_v3(
   bytes[0] = preamble_longs;
   bytes[1] = uncompressed_serial_version;
   bytes[2] = sketch_type;
-  bytes[5] = flag_read_only | flag_compact | flag_ordered | (empty ? flag_empty : 0);
-  write_at(bytes, 6, seed_hash);
+  bytes[5] = flag_read_only | flag_compact | flag_ordered | (empty ? flag_empty : 0) |
+             (single_item ? flag_single_item : 0);
+  // An empty image carries a zero seed hash, as datasketches-cpp writes it.
+  if (!empty) write_at(bytes, 6, seed_hash);
   if (preamble_longs > 1) {
     write_at(bytes, 8, static_cast<::cuda::std::uint32_t>(entries.size()));
   }
