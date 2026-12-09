@@ -44,6 +44,7 @@
 #include <cuda/experimental/memory_resource.cuh>
 
 #include <datasketches/cuda/detail/common/error.hpp>
+#include <datasketches/cuda/detail/common/utility.hpp>
 #include <datasketches/cuda/detail/theta/policy.cuh>
 #include <datasketches/cuda/detail/theta/preamble.hpp>
 #include <datasketches/cuda/detail/theta/screen.cuh>
@@ -136,16 +137,6 @@ struct sketch_impl {
   {
     return ::cuda::make_buffer<count_type, ::cuda::mr::device_accessible>(
       stream, mr_, 1, count_type{0});
-  }
-
-  [[nodiscard]] static std::size_t read_count(::cuda::stream_ref stream,
-                                              const count_buffer_type& count)
-  {
-    count_type host_count{};
-    DATASKETCHES_CUDA_TRY(cudaMemcpyAsync(
-      &host_count, count.data(), sizeof(host_count), cudaMemcpyDeviceToHost, stream.get()));
-    stream.sync();
-    return static_cast<std::size_t>(host_count);
   }
 
   template <class Predicate>

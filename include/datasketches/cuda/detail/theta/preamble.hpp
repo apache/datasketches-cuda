@@ -26,6 +26,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include <datasketches/cuda/detail/common/utility.hpp>
 #include <datasketches/cuda/detail/theta/policy.cuh>
 
 #include <MurmurHash3.h>
@@ -47,20 +48,6 @@ struct compact_image {
   ::cuda::std::uint64_t theta;
   std::vector<::cuda::std::uint64_t> entries;
 };
-
-template <class T>
-void write_at(std::vector<::cuda::std::uint8_t>& bytes, ::cuda::std::size_t offset, const T& value)
-{
-  std::memcpy(bytes.data() + offset, &value, sizeof(T));
-}
-
-template <class T>
-T read_at(::cuda::std::span<const ::cuda::std::uint8_t> bytes, ::cuda::std::size_t offset)
-{
-  T value{};
-  std::memcpy(&value, bytes.data() + offset, sizeof(T));
-  return value;
-}
 
 inline std::vector<::cuda::std::uint8_t> serialize_compact_v3(
   bool empty,

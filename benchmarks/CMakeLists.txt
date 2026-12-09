@@ -28,4 +28,5 @@ function(ConfigureBench BENCH_NAME)
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/benchmarks")
 endfunction()
 
+ConfigureBench(KLL_UPDATE_BENCH kll/update_bench.cu)
 ConfigureBench(THETA_UPDATE_BENCH theta/update_bench.cu)
