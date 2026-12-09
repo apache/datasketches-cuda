@@ -18,12 +18,12 @@
  */
 
 #include <cstdint>
+#include <vector>
+
 #include <cuda/devices>
 #include <cuda/memory_pool>
 #include <cuda/std/span>
 #include <cuda/stream>
-#include <vector>
-
 #include <thrust/device_vector.h>
 
 #include <catch2/catch_test_macros.hpp>

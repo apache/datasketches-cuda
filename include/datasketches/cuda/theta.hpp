@@ -21,11 +21,12 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <utility>
+#include <vector>
+
 #include <cuda/memory_pool>
 #include <cuda/std/span>
 #include <cuda/stream>
-#include <utility>
-#include <vector>
 
 #include <datasketches/cuda/detail/theta/policy.cuh>
 #include <datasketches/cuda/detail/theta/sketch_impl.hpp>

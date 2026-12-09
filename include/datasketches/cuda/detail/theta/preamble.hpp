@@ -20,11 +20,12 @@
 #pragma once
 
 #include <cstring>
+#include <stdexcept>
+#include <vector>
+
 #include <cuda/std/cstddef>
 #include <cuda/std/cstdint>
 #include <cuda/std/span>
-#include <stdexcept>
-#include <vector>
 
 #include <datasketches/cuda/detail/theta/policy.cuh>
 

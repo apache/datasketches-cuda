@@ -22,12 +22,12 @@
 
 #include <cmath>
 #include <cstdint>
-#include <cuda/devices>
-#include <cuda/memory_pool>
-#include <cuda/stream>
 #include <random>
 #include <vector>
 
+#include <cuda/devices>
+#include <cuda/memory_pool>
+#include <cuda/stream>
 #include <thrust/device_vector.h>
 
 #include <catch2/catch_approx.hpp>
