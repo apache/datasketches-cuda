@@ -19,13 +19,12 @@
 
 #pragma once
 
-#include <cuda/std/cstddef>
-#include <cuda/std/cstdint>
-#include <cuda/std/type_traits>
-
 #include <cuda_runtime.h>
 
 #include <cuda/std/__bit/countl.h>
+#include <cuda/std/cstddef>
+#include <cuda/std/cstdint>
+#include <cuda/std/type_traits>
 
 #include <datasketches/cuda/detail/common/normalizing_hasher.cuh>
 #include <datasketches/cuda/detail/hll/composite_finalizer.cuh>

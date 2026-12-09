@@ -19,13 +19,13 @@
 
 #pragma once
 
+#include <cuda_runtime.h>
+
 #include <cuda/functional>
 #include <cuda/std/algorithm>
 #include <cuda/std/cstddef>
 #include <cuda/std/cstdint>
 #include <cuda/std/span>
-
-#include <cuda_runtime.h>
 
 #include <datasketches/cuda/detail/common/normalizing_hasher.cuh>
 

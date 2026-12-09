@@ -20,15 +20,15 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <cuda/devices>
-#include <cuda/memory_pool>
-#include <cuda/std/span>
-#include <cuda/stream>
 #include <limits>
 #include <new>
 #include <numeric>
 #include <vector>
 
+#include <cuda/devices>
+#include <cuda/memory_pool>
+#include <cuda/std/span>
+#include <cuda/stream>
 #include <thrust/copy.h>
 #include <thrust/device_vector.h>
 #include <thrust/execution_policy.h>

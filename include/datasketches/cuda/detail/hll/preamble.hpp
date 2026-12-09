@@ -22,8 +22,9 @@
 #include <array>
 #include <cstdint>
 #include <cstring>
-#include <cuda/std/span>
 #include <stdexcept>
+
+#include <cuda/std/span>
 
 #include <HllUtil.hpp>
 #include <hll.hpp>

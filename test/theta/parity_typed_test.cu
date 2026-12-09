@@ -19,16 +19,16 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cuda/devices>
-#include <cuda/memory_pool>
-#include <cuda/std/cstddef>
-#include <cuda/std/span>
-#include <cuda/stream>
 #include <limits>
 #include <random>
 #include <string>
 #include <vector>
 
+#include <cuda/devices>
+#include <cuda/memory_pool>
+#include <cuda/std/cstddef>
+#include <cuda/std/span>
+#include <cuda/stream>
 #include <thrust/device_vector.h>
 #include <thrust/iterator/counting_iterator.h>
 #include <thrust/iterator/transform_iterator.h>
