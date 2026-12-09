@@ -50,7 +50,6 @@ struct preamble_fields {
   bool is_empty;
   bool is_compact;
   bool ooo_flag;
-  bool full_size_flag;
   std::uint8_t cur_min;
   std::uint32_t num_at_cur_min;
   double kxq0;
@@ -63,7 +62,8 @@ struct preamble_fields {
 //! @brief Serialize `f` into the 40-byte HLL preamble.
 //!
 //! Mirrors `HllArray::serialize` (`HllArray-internal.hpp:218-264`) byte-by-byte
-//! for HLL mode. Constants come from `HllUtil.hpp` `hll_constants`.
+//! for HLL mode. Constants come from `HllUtil.hpp` `hll_constants`. Flag bit 0x20 is reserved
+//! and stays clear.
 //!
 //! @param[in] f Preamble fields.
 //! @return The 40-byte preamble.
@@ -81,7 +81,6 @@ inline std::array<std::uint8_t, PREAMBLE_BYTES> assemble_preamble(const preamble
   if (f.is_empty) flags |= ::datasketches::hll_constants::EMPTY_FLAG_MASK;
   if (f.is_compact) flags |= ::datasketches::hll_constants::COMPACT_FLAG_MASK;
   if (f.ooo_flag) flags |= ::datasketches::hll_constants::OUT_OF_ORDER_FLAG_MASK;
-  if (f.full_size_flag) flags |= ::datasketches::hll_constants::FULL_SIZE_FLAG_MASK;
   b[::datasketches::hll_constants::FLAGS_BYTE] = flags;
 
   b[::datasketches::hll_constants::HLL_CUR_MIN_BYTE] = f.cur_min;
@@ -102,7 +101,8 @@ inline std::array<std::uint8_t, PREAMBLE_BYTES> assemble_preamble(const preamble
 //! @brief Parse a 40-byte HLL preamble.
 //!
 //! Only HLL mode + `HLL_8` target are supported. Throws on other modes/targets,
-//! on bad SER_VER, or on bad FAMILY_ID.
+//! on bad SER_VER, or on bad FAMILY_ID. Flag bit 0x20 is reserved and ignored: datasketches-cpp
+//! 5.2.0 and earlier set it for sketches constructed with `start_full_size`.
 //!
 //! @param[in] bytes The 40 bytes to parse.
 //! @return Parsed preamble fields.
@@ -135,7 +135,6 @@ inline preamble_fields parse_preamble(::cuda::std::span<const std::uint8_t, PREA
   f.is_empty            = (flags & ::datasketches::hll_constants::EMPTY_FLAG_MASK) != 0;
   f.is_compact          = (flags & ::datasketches::hll_constants::COMPACT_FLAG_MASK) != 0;
   f.ooo_flag            = (flags & ::datasketches::hll_constants::OUT_OF_ORDER_FLAG_MASK) != 0;
-  f.full_size_flag      = (flags & ::datasketches::hll_constants::FULL_SIZE_FLAG_MASK) != 0;
   f.cur_min             = bytes[::datasketches::hll_constants::HLL_CUR_MIN_BYTE];
 
   const auto packed_mode_byte = bytes[::datasketches::hll_constants::MODE_BYTE];
