@@ -101,17 +101,4 @@ kll_sketch<T, MR> kll_sketch<T, MR>::deserialize(::cuda::stream_ref stream,
   return sketch;
 }
 
-template <class T, class MR>
-kll_sketch<T, MR> kll_sketch<T, MR>::merge_serialized(
-  ::cuda::stream_ref stream,
-  ::cuda::std::span<const ::cuda::std::span<const std::uint8_t>> images,
-  MR mr,
-  std::uint16_t k)
-{
-  stream.sync();
-  kll_sketch sketch(stream, std::move(mr), k);
-  sketch.impl_.merge(stream, images);
-  return sketch;
-}
-
 }  // namespace datasketches::cuda

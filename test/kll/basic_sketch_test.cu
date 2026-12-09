@@ -212,8 +212,7 @@ TEST_CASE("KLL estimation mode keeps n, min_item, max_item, and rank error", "[k
 
 TEST_CASE("KLL chunks keep n, min_item, max_item, and rank error", "[kll][chunking]")
 {
-  // With a lowered chunk size, update() compacts several chunks and a merge
-  // of images takes them in several chunks.
+  // With a lowered chunk size, update() compacts several chunks.
   constexpr std::size_t count = 100'001;
   ::cuda::stream stream{::cuda::devices[0]};
   auto mr         = ::cuda::device_default_memory_pool(::cuda::devices[0]);
@@ -224,19 +223,7 @@ TEST_CASE("KLL chunks keep n, min_item, max_item, and rank error", "[kll][chunki
   sketch.chunk_items_ = 4'096;
   sketch.update(stream, items.begin(), items.begin() + 30'000);
   sketch.update(stream, items.begin() + 30'000, items.end());
-  const auto image = sketch.serialize_compact(stream);
-  check_sketch(cpu_sketch<std::int64_t>(image), count);
-
-  const auto more = make_items<std::int64_t>(count, count, false);
-  impl_type other(stream, mr, 200);
-  other.update(stream, more.begin(), more.end());
-  const auto other_image = other.serialize_compact(stream);
-  const std::vector<span_type> images{{image.data(), image.size()},
-                                      {other_image.data(), other_image.size()}};
-  impl_type merged(stream, mr, 200);
-  merged.chunk_items_ = 4;
-  merged.merge(stream, {images.data(), images.size()});
-  check_sketch(cpu_sketch<std::int64_t>(merged.serialize_compact(stream)), 2 * count);
+  check_sketch(cpu_sketch<std::int64_t>(sketch.serialize_compact(stream)), count);
 }
 
 TEST_CASE("KLL merges with CPU sketches", "[kll][merge][serialization]")
@@ -263,35 +250,28 @@ TEST_CASE("KLL merges with CPU sketches", "[kll][merge][serialization]")
   check_sketch(cpu_sketch<double>(sketch.serialize_compact(stream)), 3 * count);
 }
 
-TEST_CASE("KLL merges serialized images", "[kll][merge][serialization]")
+TEST_CASE("KLL merges sketches that differ in size and k", "[kll][merge][serialization]")
 {
   using sketch_type = datasketches::cuda::kll_sketch<double>;
   ::cuda::stream stream{::cuda::devices[0]};
   auto mr = ::cuda::device_default_memory_pool(::cuda::devices[0]);
 
-  REQUIRE(sketch_type::merge_serialized(stream, {}, mr, 400).is_empty());
-
-  // Empty, single-item, exact and compacted images, the last one from the CPU.
-  std::vector<image_type> images;
+  // Empty, single-item, exact and compacted sketches, then one from the CPU.
+  sketch_type merged(stream, mr, 400);
   std::size_t count = 0;
   for (const std::size_t size : {0, 1, 150, 30'000, 70'000}) {
     sketch_type sketch(stream, mr, 200);
     const auto items = make_items<double>(size, count);
     sketch.update(stream, items.begin(), items.end());
-    images.push_back(sketch.serialize_compact(stream));
+    merged.merge(stream, sketch);
     count += size;
   }
   datasketches::kll_sketch<double> cpu(100);
   for (std::size_t i = 0; i < 20'000; ++i) {
     cpu.update(static_cast<double>(count++));
   }
-  images.push_back(cpu.serialize());
-
-  std::vector<span_type> spans;
-  for (const auto& image : images) {
-    spans.emplace_back(image.data(), image.size());
-  }
-  const auto merged = sketch_type::merge_serialized(stream, {spans.data(), spans.size()}, mr, 400);
+  const auto cpu_bytes = cpu.serialize();
+  merged.merge(stream, sketch_type::deserialize(stream, {cpu_bytes.data(), cpu_bytes.size()}, mr));
   REQUIRE(merged.get_k() == 400);
   const auto image = merged.serialize_compact(stream);
   std::uint16_t min_k{};
@@ -311,7 +291,6 @@ TEST_CASE("KLL validates constructor and compact image", "[kll][validation]")
   auto requires_invalid = [&](const image_type& bytes) {
     const span_type span{bytes.data(), bytes.size()};
     REQUIRE_THROWS_AS(sketch_type::deserialize(stream, span, mr), std::invalid_argument);
-    REQUIRE_THROWS_AS(sketch_type::merge_serialized(stream, {&span, 1}, mr), std::invalid_argument);
   };
   auto altered = [](image_type bytes, std::size_t offset, std::uint8_t value) {
     bytes[offset] = value;

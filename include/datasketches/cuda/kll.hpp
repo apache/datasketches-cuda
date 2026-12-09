@@ -40,8 +40,6 @@ namespace datasketches::cuda {
 //! same with a chunk that is not full and leave the sketch they read as it is.
 //! A merge concatenates the levels of all its inputs, sorts them by level and
 //! item with CUB radix sort, and compacts each level at most once.
-//! `merge_serialized` merges compact images that way, a chunk of items at a
-//! time.
 //!
 //! Compaction draws random bits, as in datasketches-cpp, so two sketches of
 //! the same items differ in their bytes once the sketch has compacted. They
@@ -54,9 +52,9 @@ namespace datasketches::cuda {
 //! before returning.
 //!
 //! **Stream lifetime.** The caller MUST keep the stream supplied at
-//! construction, deserialization, or `merge_serialized` alive until the sketch
-//! is destroyed. Retained buffers are rebound to that stream for
-//! stream-ordered deallocation.
+//! construction or deserialization alive until the sketch is destroyed.
+//! Retained buffers are rebound to that stream for stream-ordered
+//! deallocation.
 //!
 //! @tparam T Item type: `float`, `double`, or `std::int64_t`.
 //! @tparam MR Device-accessible memory resource type. Defaults to
@@ -152,25 +150,6 @@ class kll_sketch {
   [[nodiscard]] static kll_sketch deserialize(::cuda::stream_ref stream,
                                               ::cuda::std::span<const std::uint8_t> bytes,
                                               MR mr);
-
-  //! @brief Merge compact KLL images into one sketch.
-  //!
-  //! Equal to merging the deserialized images into an empty sketch of `k`, in
-  //! one sort and one pass of compactions per chunk of items.
-  //!
-  //! @param[in] stream CUDA stream this operation is executed in.
-  //! @param[in] images Images of datasketches::kll_sketch<T>; they may differ
-  //!   in `k`.
-  //! @param[in] mr Memory resource for device allocations.
-  //! @param[in] k Controls the size and the rank error of the sketch.
-  //! @return Sketch of `k` holding every image.
-  //! @throws std::invalid_argument if `k` is outside [8, 65535], an image is
-  //!   not valid, or `n` would exceed 2^63 - 1.
-  [[nodiscard]] static kll_sketch merge_serialized(
-    ::cuda::stream_ref stream,
-    ::cuda::std::span<const ::cuda::std::span<const std::uint8_t>> images,
-    MR mr,
-    std::uint16_t k = default_k);
 
  private:
   template <class, class>

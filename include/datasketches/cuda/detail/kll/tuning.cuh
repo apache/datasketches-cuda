@@ -24,9 +24,9 @@
 namespace datasketches::cuda::detail::kll {
 
 struct tuning {
-  // The most bytes of items sorted at once: a chunk of the items of an update or
-  // of the images of a merge. Bounds the memory a sketch holds and the scratch
-  // memory of the sort independently of the input size and the item type.
+  // The most bytes of items sorted at once: a chunk of the items of an update.
+  // Bounds the memory a sketch holds and the scratch memory of the sort
+  // independently of the input size and the item type.
   static constexpr ::cuda::std::size_t chunk_bytes = ::cuda::std::size_t{1} << 26;
   // The chunk buffer grows by this factor, so a small sketch holds little memory.
   static constexpr ::cuda::std::size_t chunk_growth = 2;

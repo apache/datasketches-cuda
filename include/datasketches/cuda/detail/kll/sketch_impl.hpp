@@ -495,19 +495,17 @@ struct sketch_impl {
     }
   }
 
-  // As kll_sketch::check_sorting in datasketches-cpp, for the images in
-  // [begin, end) of `items`. Synchronizes `stream`.
+  // As kll_sketch::check_sorting in datasketches-cpp. Synchronizes `stream`.
   void check_sorting(::cuda::stream_ref stream,
                      const T* items,
-                     std::uint32_t begin,
-                     std::uint32_t end,
+                     std::uint32_t size,
                      const ::cuda::device_buffer<input_level>& device_levels) const
   {
     auto invalid = make_buffer<std::uint64_t>(stream, 1);
     DATASKETCHES_CUDA_TRY(cub::DeviceReduce::TransformReduce(
-      ::cuda::make_counting_iterator(begin),
+      ::cuda::make_counting_iterator(std::uint32_t{0}),
       invalid.data(),
-      end - begin,
+      size,
       ::cuda::std::plus<std::uint64_t>{},
       kll::check_sorting<T>{
         items, device_levels.data(), static_cast<std::uint32_t>(device_levels.size())},
@@ -516,49 +514,6 @@ struct sketch_impl {
     if (read_count(stream, invalid) != 0) {
       throw std::invalid_argument(
         "kll_sketch: invalid image: an item is NaN, out of order or outside min_item and max_item");
-    }
-  }
-
-  // Merges compact images, as many at once as hold at most a chunk of items.
-  void merge(::cuda::stream_ref stream,
-             ::cuda::std::span<const ::cuda::std::span<const std::uint8_t>> images)
-  {
-    std::vector<compact_image> parsed;
-    parsed.reserve(images.size());
-    for (const auto bytes : images) {
-      parsed.push_back(parse_compact<T>(bytes));
-    }
-
-    for (auto first = parsed.cbegin(); first != parsed.cend();) {
-      const auto begin = static_cast<std::uint32_t>(num_input_items());
-      auto size        = std::size_t{begin};
-      auto last        = first;
-      do {
-        size += last->n == 0 ? 0 : 2 + last->num_retained;
-      } while (++last != parsed.cend() && size + 2 + last->num_retained <= begin + chunk_items_);
-
-      std::vector<input_level> input_levels;
-      auto workbuf = make_buffer<T>(stream, size);
-      add_inputs(stream, chunk_.data(), workbuf.data(), 0, input_levels);
-      auto n      = n_;
-      auto min_k  = min_k_;
-      auto offset = begin;
-      for (; first != last; ++first) {
-        if (first->n == 0) continue;
-        check_n(n, first->n);
-        copy_items(stream, *first, workbuf.data() + offset);
-        add_input(
-          input_levels, offset, first->levels(), first->num_levels, first->is_level_zero_sorted);
-        n += first->n;
-        if (first->num_levels > 1) min_k = std::min(min_k, first->min_k);
-        offset += 2 + first->num_retained;
-      }
-      if (offset == begin) continue;
-      const auto device_levels = to_device(stream, input_levels);
-      check_sorting(stream, workbuf.data(), begin, offset, device_levels);
-      install(stream, merge_levels(stream, std::move(workbuf), input_levels, device_levels));
-      n_     = n;
-      min_k_ = min_k;
     }
   }
 
@@ -574,7 +529,6 @@ struct sketch_impl {
     copy_items(stream, image, retained.items.data());
     check_sorting(stream,
                   retained.items.data(),
-                  0,
                   static_cast<std::uint32_t>(retained.items.size()),
                   to_device(stream, input_levels));
     retained_ = std::move(retained);

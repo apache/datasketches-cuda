@@ -117,8 +117,7 @@ to a chunk of up to 64 MiB of items. A full chunk, and any chunk before a merge
 or a serialization, is sorted with CUB radix sort and compacted as a whole,
 bounding scratch memory independently of the batch size. A merge concatenates
 the levels of its inputs, sorts them by level and item with two radix sorts,
-and compacts each level at most once; `merge_serialized` merges compact images
-that way, a chunk of items at a time.
+and compacts each level at most once.
 Compaction draws random bits, so the bytes of two sketches of the same items
 differ once the sketch has compacted, as with two `datasketches-cpp` sketches.
 
