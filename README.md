@@ -112,13 +112,15 @@ auto cpu   = datasketches::kll_sketch<double>::deserialize(bytes.data(), bytes.s
 double median = cpu.get_quantile(0.5);
 ```
 
-`kll_sketch` sorts each update chunk on the device with CUB radix sort and
-keeps the items that KLL compactions of the whole chunk leave, at most a few
-times `k`. They are merged into a `datasketches::kll_sketch` on the host, which
-also does merge and serialization. Updates are split into chunks of `2^24`
-items, bounding scratch memory independently of the batch size. Compaction
-draws random bits, so the bytes of two sketches of the same items differ once
-the sketch has compacted, as with two `datasketches-cpp` sketches.
+`kll_sketch` keeps the retained items on the device. `update` appends a batch
+to a chunk of up to 64 MiB of items. A full chunk, and any chunk before a merge
+or a serialization, is sorted with CUB radix sort and compacted as a whole,
+bounding scratch memory independently of the batch size. A merge concatenates
+the levels of its inputs, sorts them by level and item with two radix sorts,
+and compacts each level at most once; `merge_serialized` merges compact images
+that way, a chunk of items at a time.
+Compaction draws random bits, so the bytes of two sketches of the same items
+differ once the sketch has compacted, as with two `datasketches-cpp` sketches.
 
 ## Build & Runtime Dependencies
 

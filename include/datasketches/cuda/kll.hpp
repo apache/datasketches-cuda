@@ -19,7 +19,6 @@
 
 #pragma once
 
-#include <cstddef>
 #include <cstdint>
 #include <cuda/memory_pool>
 #include <cuda/std/span>
@@ -35,20 +34,29 @@ namespace datasketches::cuda {
 //! @brief GPU KLL quantile sketch with compact serialization compatible with
 //! datasketches::kll_sketch.
 //!
-//! `update` sorts a batch on the device and keeps the items that KLL
-//! compactions of the whole batch leave, which is at most a few times `k`
-//! items. They are merged into a datasketches::kll_sketch on the host, which
-//! also does merge and serialization, so no device memory is retained between
-//! calls. Large updates are split so scratch memory stays bounded.
+//! The retained items stay on the device. `update` appends the items of a
+//! batch to a chunk of up to 64 MiB. A full chunk is sorted, compacted as a
+//! whole, and merged into the levels; `merge` and `serialize_compact` do the
+//! same with a chunk that is not full and leave the sketch they read as it is.
+//! A merge concatenates the levels of all its inputs, sorts them by level and
+//! item with CUB radix sort, and compacts each level at most once.
+//! `merge_serialized` merges compact images that way, a chunk of items at a
+//! time.
 //!
 //! Compaction draws random bits, as in datasketches-cpp, so two sketches of
 //! the same items differ in their bytes once the sketch has compacted. They
-//! agree on the item count, the extreme items, and the rank error bound.
+//! agree on `n`, `min_item`, `max_item`, and the rank error bound.
 //!
-//! NaN items are ignored. Every device operation takes an explicit
-//! `cuda::stream_ref` and completes before returning. Accessors therefore take
-//! no stream. `merge` and `serialize_compact` run on the host and do not use
-//! their stream.
+//! NaN items are ignored. Accessors take no stream and describe the sketch
+//! that `serialize_compact` writes. A moved-from sketch is empty.
+//!
+//! Every device operation takes an explicit `cuda::stream_ref` and completes
+//! before returning.
+//!
+//! **Stream lifetime.** The caller MUST keep the stream supplied at
+//! construction, deserialization, or `merge_serialized` alive until the sketch
+//! is destroyed. Retained buffers are rebound to that stream for
+//! stream-ordered deallocation.
 //!
 //! @tparam T Item type: `float`, `double`, or `std::int64_t`.
 //! @tparam MR Device-accessible memory resource type. Defaults to
@@ -62,81 +70,113 @@ class kll_sketch {
 
   //! @brief Construct an empty sketch.
   //!
-  //! @param[in] stream CUDA stream.
-  //! @param[in] mr Memory resource for the device scratch of `update`.
+  //! @param[in] stream CUDA stream used for stream-ordered initialization.
+  //! @param[in] mr Memory resource for device allocations.
   //! @param[in] k Controls the size and the rank error of the sketch.
   //! @throws std::invalid_argument if `k` is outside [8, 65535].
   kll_sketch(::cuda::stream_ref stream, MR mr, std::uint16_t k = default_k);
 
   kll_sketch(const kll_sketch&)            = delete;
   kll_sketch& operator=(const kll_sketch&) = delete;
-  kll_sketch(kll_sketch&&)                 = default;
-  kll_sketch& operator=(kll_sketch&&)      = default;
-  ~kll_sketch()                            = default;
+  kll_sketch(kll_sketch&& other);
+  kll_sketch& operator=(kll_sketch&& other);
+  ~kll_sketch() = default;
 
   //! @brief Bulk update on a caller-provided stream.
   //!
-  //! Completes the update before returning; an empty range is a no-op.
-  //! Chunks commit independently. If a later allocation fails, earlier chunks
-  //! remain merged.
+  //! Reads the range and counts its items before returning; an empty range is
+  //! a no-op. Chunks commit independently. If a later allocation fails,
+  //! earlier chunks remain counted.
   //!
   //! @tparam RandomAccessIt Random-access iterator type over device-accessible
   //!   items.
-  //! @param[in] stream CUDA stream for device work.
-  //! @param[in] first Beginning of the item range.
-  //! @param[in] last End of the item range.
-  //! @throws std::invalid_argument if `last` precedes `first`.
+  //!
+  //! @param[in] stream CUDA stream this operation is executed in.
+  //! @param[in] first Iterator to the first item to update.
+  //! @param[in] last Iterator past the last item to update.
+  //! @throws std::invalid_argument if `last` precedes `first` or `n` would
+  //!   exceed 2^63 - 1.
   template <class RandomAccessIt>
   void update(::cuda::stream_ref stream, RandomAccessIt first, RandomAccessIt last);
 
   //! @brief Merge another sketch into this one. The sketches may differ in `k`.
   //!
-  //! @param[in] stream CUDA stream.
+  //! @tparam OtherMR Memory resource type of `other`.
+  //!
+  //! @param[in] stream CUDA stream this operation is executed in.
   //! @param[in] other Sketch to merge.
+  //! @throws std::invalid_argument if `n` would exceed 2^63 - 1.
   template <class OtherMR>
   void merge(::cuda::stream_ref stream, const kll_sketch<T, OtherMR>& other);
 
-  //! @brief Whether no item has been taken.
+  //! @brief Whether no item has been seen.
+  //!
+  //! @return True iff the sketch is empty.
   [[nodiscard]] bool is_empty() const noexcept;
 
   //! @brief Whether the sketch has compacted, so ranks are estimates.
+  //!
+  //! @return True iff the sketch is in estimation mode.
   [[nodiscard]] bool is_estimation_mode() const noexcept;
 
   //! @brief Configured `k`.
+  //!
+  //! @return The `k` of the sketch.
   [[nodiscard]] std::uint16_t get_k() const noexcept;
 
-  //! @brief Number of items taken.
+  //! @brief Number of items seen.
+  //!
+  //! @return `n`.
   [[nodiscard]] std::uint64_t get_n() const noexcept;
 
   //! @brief Number of items retained.
+  //!
+  //! @return The number of retained items.
   [[nodiscard]] std::uint32_t get_num_retained() const noexcept;
 
   //! @brief Serialize as a compact KLL image.
   //!
-  //! @param[in] stream CUDA stream.
+  //! @param[in] stream CUDA stream this operation is executed in.
   //! @return Bytes that datasketches::kll_sketch<T> deserializes.
   [[nodiscard]] std::vector<std::uint8_t> serialize_compact(::cuda::stream_ref stream) const;
 
   //! @brief Deserialize a compact KLL image.
   //!
-  //! Synchronizes `stream` before reading the host-accessible byte span.
+  //! Checks the items on the device.
   //!
-  //! @param[in] stream CUDA stream.
+  //! @param[in] stream CUDA stream this operation is executed in.
   //! @param[in] bytes Exactly one image of a datasketches::kll_sketch<T>.
-  //! @param[in] mr Memory resource for the device scratch of `update`.
+  //! @param[in] mr Memory resource for device allocations.
   //! @return Sketch holding the image.
   //! @throws std::invalid_argument if `bytes` is not a valid image.
   [[nodiscard]] static kll_sketch deserialize(::cuda::stream_ref stream,
                                               ::cuda::std::span<const std::uint8_t> bytes,
                                               MR mr);
 
+  //! @brief Merge compact KLL images into one sketch.
+  //!
+  //! Equal to merging the deserialized images into an empty sketch of `k`, in
+  //! one sort and one pass of compactions per chunk of items.
+  //!
+  //! @param[in] stream CUDA stream this operation is executed in.
+  //! @param[in] images Images of datasketches::kll_sketch<T>; they may differ
+  //!   in `k`.
+  //! @param[in] mr Memory resource for device allocations.
+  //! @param[in] k Controls the size and the rank error of the sketch.
+  //! @return Sketch of `k` holding every image.
+  //! @throws std::invalid_argument if `k` is outside [8, 65535], an image is
+  //!   not valid, or `n` would exceed 2^63 - 1.
+  [[nodiscard]] static kll_sketch merge_serialized(
+    ::cuda::stream_ref stream,
+    ::cuda::std::span<const ::cuda::std::span<const std::uint8_t>> images,
+    MR mr,
+    std::uint16_t k = default_k);
+
  private:
   template <class, class>
   friend class kll_sketch;  // Allow merge across memory-resource specializations.
 
-  explicit kll_sketch(detail::kll::sketch_impl<T, MR> impl);
-
-  detail::kll::sketch_impl<T, MR> impl_;  // Implementation details.
+  detail::kll::sketch_impl<T, MR> impl_;
 };
 
 }  // namespace datasketches::cuda

@@ -22,6 +22,7 @@
 #include <cuda/iterator>
 #include <cuda/memory_pool>
 #include <cuda/std/cstdint>
+#include <cuda/std/span>
 #include <cuda/stream>
 #include <vector>
 
@@ -61,7 +62,7 @@ thrust::device_vector<item_type> make_items(std::size_t count)
   return items;
 }
 
-//! @brief Cost of filling an empty sketch.
+//! @brief Cost of filling an empty sketch and writing its image, which compacts the chunk.
 void kll_update_cold(nvbench::state& state)
 {
   const auto num_items = static_cast<std::size_t>(state.get_int64("Items"));
@@ -77,6 +78,7 @@ void kll_update_cold(nvbench::state& state)
     ::cuda::stream_ref stream{launch.get_stream()};
     datasketches::cuda::kll_sketch<item_type> sketch(stream, mr, k);
     sketch.update(stream, items.begin(), items.end());
+    (void)sketch.serialize_compact(stream);
   });
 }
 
@@ -100,30 +102,36 @@ void kll_update_batched(nvbench::state& state)
       const auto end = std::min(offset + batch, num_items);
       sketch.update(stream, items.begin() + offset, items.begin() + end);
     }
+    (void)sketch.serialize_compact(stream);
   });
 }
 
-//! @brief Cost of deserializing an image and merging it into a sketch.
-void kll_merge(nvbench::state& state)
+//! @brief Cost of merging the compact images of sketches of `Items` items each.
+void kll_merge_serialized(nvbench::state& state)
 {
-  const auto num_items = static_cast<std::size_t>(state.get_int64("Items"));
-  const auto k         = static_cast<std::uint16_t>(state.get_int64("K"));
+  using sketch_type     = datasketches::cuda::kll_sketch<item_type>;
+  const auto num_images = static_cast<std::size_t>(state.get_int64("Images"));
+  const auto num_items  = static_cast<std::size_t>(state.get_int64("Items"));
+  const auto k          = static_cast<std::uint16_t>(state.get_int64("K"));
 
-  const auto items = make_items(num_items);
+  const auto items = make_items(num_images * num_items);
   auto mr          = ::cuda::device_default_memory_pool(::cuda::devices[0]);
 
   ::cuda::stream setup_stream{::cuda::devices[0]};
-  datasketches::cuda::kll_sketch<item_type> sketch(setup_stream, mr, k);
-  sketch.update(setup_stream, items.begin(), items.end());
-  const auto image = sketch.serialize_compact(setup_stream);
+  std::vector<std::vector<std::uint8_t>> images;
+  std::vector<::cuda::std::span<const std::uint8_t>> spans;
+  for (std::size_t offset = 0; offset < items.size(); offset += num_items) {
+    sketch_type sketch(setup_stream, mr, k);
+    sketch.update(setup_stream, items.begin() + offset, items.begin() + offset + num_items);
+    images.push_back(sketch.serialize_compact(setup_stream));
+    spans.emplace_back(images.back().data(), images.back().size());
+  }
 
-  state.add_element_count(sketch.get_num_retained(), "Retained");
+  state.add_element_count(num_images, "Images");
 
   state.exec(nvbench::exec_tag::sync, [&](nvbench::launch& launch) {
     ::cuda::stream_ref stream{launch.get_stream()};
-    sketch.merge(stream,
-                 datasketches::cuda::kll_sketch<item_type>::deserialize(
-                   stream, {image.data(), image.size()}, mr));
+    (void)sketch_type::merge_serialized(stream, {spans.data(), spans.size()}, mr, k);
   });
 }
 
@@ -140,7 +148,8 @@ NVBENCH_BENCH(kll_update_batched)
   .add_int64_axis("Batch", {1 << 16, 1 << 20, 1 << 24})
   .add_int64_axis("K", {200});
 
-NVBENCH_BENCH(kll_merge)
-  .set_name("kll_merge")
-  .add_int64_axis("Items", {1 << 22})
+NVBENCH_BENCH(kll_merge_serialized)
+  .set_name("kll_merge_serialized")
+  .add_int64_axis("Images", {1, 64, 1024})
+  .add_int64_axis("Items", {1 << 16})
   .add_int64_axis("K", {200, 1024});
