@@ -19,10 +19,10 @@
 
 #pragma once
 
+#include <cuda_runtime.h>
+
 #include <cuda/std/cmath>
 #include <cuda/std/cstdint>
-
-#include <cuda_runtime.h>
 
 #include <datasketches/cuda/detail/hll/composite_interpolation_table.cuh>
 

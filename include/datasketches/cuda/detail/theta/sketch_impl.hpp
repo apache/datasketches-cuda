@@ -22,12 +22,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <cuda/memory_pool>
-#include <cuda/std/bit>
-#include <cuda/std/functional>
-#include <cuda/std/span>
-#include <cuda/std/type_traits>
-#include <cuda/stream>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -38,6 +32,12 @@
 #include <cub/device/device_radix_sort.cuh>
 #include <cub/device/device_reduce.cuh>
 #include <cub/device/device_select.cuh>
+#include <cuda/memory_pool>
+#include <cuda/std/bit>
+#include <cuda/std/functional>
+#include <cuda/std/span>
+#include <cuda/std/type_traits>
+#include <cuda/stream>
 
 #include <cuda/experimental/container.cuh>
 #include <cuda/experimental/execution.cuh>

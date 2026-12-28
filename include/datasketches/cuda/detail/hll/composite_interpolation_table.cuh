@@ -19,9 +19,9 @@
 
 #pragma once
 
-#include <cuda/std/cstdint>
-
 #include <cuda_runtime.h>
+
+#include <cuda/std/cstdint>
 
 namespace datasketches::cuda::detail::hll::composite_interpolation {
 

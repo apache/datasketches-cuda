@@ -20,11 +20,12 @@
 #pragma once
 
 #include <cstdint>
+#include <utility>
+#include <vector>
+
 #include <cuda/memory_pool>
 #include <cuda/std/span>
 #include <cuda/stream>
-#include <utility>
-#include <vector>
 
 #include <hll.hpp>
 

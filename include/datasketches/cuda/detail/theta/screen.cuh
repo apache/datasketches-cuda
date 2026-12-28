@@ -19,14 +19,13 @@
 
 #pragma once
 
+#include <cuda_runtime.h>
+
+#include <cub/warp/warp_scan.cuh>
 #include <cuda/atomic>
 #include <cuda/std/cstddef>
 #include <cuda/std/cstdint>
 #include <cuda/utility>
-
-#include <cuda_runtime.h>
-
-#include <cub/warp/warp_scan.cuh>
 
 #include <datasketches/cuda/detail/theta/policy.cuh>
 #include <datasketches/cuda/detail/theta/tuning.cuh>

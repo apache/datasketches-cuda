@@ -20,12 +20,12 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <cuda/std/cstddef>
-#include <cuda/std/cstdint>
 #include <vector>
 
 #include <cuda_runtime.h>
 
+#include <cuda/std/cstddef>
+#include <cuda/std/cstdint>
 #include <thrust/copy.h>
 #include <thrust/device_vector.h>
 

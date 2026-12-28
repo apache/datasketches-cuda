@@ -74,22 +74,24 @@ ForEachMacros:
   - Q_FOREACH
   - BOOST_FOREACH
 IncludeBlocks: Regroup
-# First-match wins; list more specific patterns higher in the file.
-# Lower Priority value = appears earlier in the regrouped output.
+# First match wins, so a pattern must be listed before any broader pattern
+# that also matches its headers. The number in each comment is the Priority:
+# a lower value appears earlier in the regrouped output.
 IncludeCategories:
-  # 1. STL standard headers (no dot, e.g. <vector>, <cstdint>)
-  - Regex:           '^<[^.]+>$'
-    Priority:        1
   # 2. CUDA driver/runtime (cuda_runtime.h, cuda.h)
   - Regex:           '^<cuda(_runtime)?\.h>$'
     Priority:        2
-  # 3. CCCL (libcudacxx + Thrust + CUB). Must appear before cudax pattern
-  #    in source, but cudax gets a more specific regex BELOW with a higher
-  #    Priority so that cudax includes still group together after CCCL.
+  # 4. cudax, listed before the CCCL pattern, which also matches it
   - Regex:           '^<cuda/experimental/'
     Priority:        4
+  # 3. CCCL (libcudacxx + Thrust + CUB), with or without an extension
+  #    (e.g. <thrust/sort.h>, <cuda/std/span>)
   - Regex:           '^<(cuda|thrust|cub)/'
     Priority:        3
+  # 1. standard headers (no dot, e.g. <vector>, <cstdint>), listed after the
+  #    CCCL patterns because CCCL headers without an extension have no dot
+  - Regex:           '^<[^.]+>$'
+    Priority:        1
   # 5. catch2 test framework
   - Regex:           '^<catch2/'
     Priority:        5

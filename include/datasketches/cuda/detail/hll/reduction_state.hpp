@@ -20,6 +20,7 @@
 #pragma once
 
 #include <cstdint>
+
 #include <cuda/std/span>
 
 #include <datasketches/cuda/detail/hll/policy.cuh>

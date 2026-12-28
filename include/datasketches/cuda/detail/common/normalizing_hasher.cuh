@@ -36,14 +36,13 @@
 //
 // Unsupported types (strings, spans) produce a compile error via static_assert.
 
+#include <cuda_runtime.h>
+
 #include <cuda/functional>
+#include <cuda/std/__bit/bit_cast.h>
 #include <cuda/std/cmath>
 #include <cuda/std/cstdint>
 #include <cuda/std/type_traits>
-
-#include <cuda_runtime.h>
-
-#include <cuda/std/__bit/bit_cast.h>
 
 namespace datasketches::cuda::detail {
 

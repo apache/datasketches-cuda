@@ -21,14 +21,15 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <cuda/memory_pool>
-#include <cuda/std/span>
-#include <cuda/stream>
 #include <stdexcept>
 #include <utility>
 #include <vector>
 
 #include <cuda_runtime.h>
+
+#include <cuda/memory_pool>
+#include <cuda/std/span>
+#include <cuda/stream>
 
 #include <cuda/experimental/__cuco/hyperloglog.cuh>
 

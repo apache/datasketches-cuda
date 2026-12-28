@@ -30,11 +30,12 @@
 //   - bytes 40+: exact (register array)
 
 #include <cstdint>
+#include <random>
+#include <vector>
+
 #include <cuda/devices>
 #include <cuda/memory_pool>
 #include <cuda/stream>
-#include <random>
-#include <vector>
 
 #include <catch2/catch_test_macros.hpp>
 

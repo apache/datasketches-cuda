@@ -19,12 +19,12 @@
 
 #include <algorithm>
 #include <cstdint>
+
 #include <cuda/devices>
 #include <cuda/iterator>
 #include <cuda/memory_pool>
 #include <cuda/std/cstdint>
 #include <cuda/stream>
-
 #include <thrust/device_vector.h>
 #include <thrust/execution_policy.h>
 #include <thrust/transform.h>
